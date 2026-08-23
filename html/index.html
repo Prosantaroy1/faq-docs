@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Awesome FAQ | Docs</title>
+<style>
+  :root {
+    --brand: #0b62e4;
+    --brand-dark: #0a51bd;
+    --ink: #475569;
+    --ink-strong: #1e293b;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --bg: #ffffff;
+    --active: #eff5ff;
+    --radius: 6px;
+    --header-h: 73px;
+    --gutter: 200px;
+    --sidebar-w: 300px;
+    --content-w: 880px;
+    --toc-w: 250px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: auto; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    font-size: 17px;
+    line-height: 1.75;
+  }
+
+  /* ---------- top bar ---------- */
+  /* Brand at the page edge, search centred over the content side, the way the
+     live docs sit. */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    height: var(--header-h);
+    display: grid;
+    grid-template-columns: calc(var(--gutter) + var(--sidebar-w)) minmax(0, 1fr);
+    align-items: center;
+    padding: 0 28px;
+    background: var(--brand); color: #fff;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; white-space: nowrap; }
+  .brand .mark {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: #fff; color: var(--brand);
+    display: grid; place-items: center; font-weight: 700; font-size: 12px;
+  }
+  .brand b { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+  .brand .sep { opacity: .5; font-weight: 300; }
+  .brand .docs { font-weight: 600; font-size: 17px; opacity: .95; }
+  .search { position: relative; width: 100%; max-width: 520px; justify-self: center; }
+  .search input {
+    width: 100%; height: 40px; padding: 0 44px 0 40px;
+    border: 0; border-radius: 6px; font: inherit; font-size: 14px; color: var(--ink); background: #fff;
+  }
+  .search input:focus { outline: 2px solid rgba(255,255,255,.65); outline-offset: 1px; }
+  .search .icon { position: absolute; left: 12px; top: 10px; width: 18px; height: 18px; color: var(--muted); }
+  .search .kbd {
+    position: absolute; right: 8px; top: 9px; font-size: 11px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; background: #f9fafb;
+  }
+  .results {
+    position: absolute; left: 0; right: 0; top: 44px;
+    background: #fff; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 12px 28px rgba(15,23,42,.16);
+    padding: 6px; margin: 0; list-style: none; max-height: 320px; overflow-y: auto;
+  }
+  .results[hidden] { display: none; }
+  .results li a {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 8px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 14px;
+  }
+  .results li a:hover, .results li a:focus { background: var(--active); }
+  .results .in { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .results .empty { padding: 10px; color: var(--muted); font-size: 14px; }
+  .menu-btn {
+    display: none; background: rgba(255,255,255,.16); border: 0; color: #fff;
+    border-radius: 6px; height: 34px; padding: 0 10px; font: inherit; cursor: pointer;
+  }
+
+  /* ---------- shell ---------- */
+  /* Fixed tracks: gutter, sidebar, text, contents. The text column therefore
+     sits at the same place on every page, whether or not that page has a
+     contents list, so nothing shifts sideways as you move through the docs. */
+  .shell {
+    display: grid;
+    grid-template-columns: minmax(0, var(--gutter)) var(--sidebar-w) minmax(0, var(--content-w)) minmax(0, 1fr);
+    align-items: start;
+  }
+  .sidebar { grid-column: 2; }
+  main { grid-column: 3; }
+  .toc-col { grid-column: 4; }
+  .sidebar {
+    position: sticky; top: var(--header-h);
+    height: calc(100vh - var(--header-h)); overflow-y: auto;
+    background: #fff; border-right: 1px solid var(--line);
+    padding: 30px 20px 40px 0;
+  }
+  .nav-group + .nav-group { margin-top: 18px; }
+  .nav-group-head {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    background: none; border: 0; cursor: pointer; font: inherit; font-size: 16px; font-weight: 700;
+    color: var(--ink-strong); padding: 7px 12px; border-radius: 6px; text-align: left;
+  }
+  .nav-group-head:hover { background: #f8fafc; }
+  .nav-group-head svg { width: 18px; height: 18px; transition: transform .18s ease; flex: none; }
+  .nav-group[data-collapsed="true"] .nav-group-head svg { transform: rotate(-90deg); }
+  .nav-group[data-collapsed="true"] .nav-items { display: none; }
+  .nav-items { list-style: none; margin: 4px 0 0; padding: 0; }
+  .nav-items a {
+    display: block; padding: 8px 12px 8px 16px;
+    color: var(--ink); text-decoration: none; font-size: 15px; border-radius: 6px;
+  }
+  .nav-items a:hover { background: #f5f7fa; }
+  .nav-items a.current {
+    background: var(--active); color: var(--brand-dark); font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--brand);
+  }
+  .nav-group.current > .nav-group-head { color: var(--brand-dark); }
+
+  /* ---------- table of contents ---------- */
+  .toc-col {
+    position: sticky; top: var(--header-h);
+    width: 100%; max-width: calc(var(--toc-w) + 34px);
+    max-height: calc(100vh - var(--header-h)); overflow-y: auto;
+    padding: 34px 24px 40px 10px;
+  }
+  .toc-col[hidden] { display: none; }
+  .toc[hidden] { display: none; }
+  .toc-title { margin: 0 0 12px; font-weight: 700; color: var(--ink-strong); font-size: 15px; }
+  .toc ul { list-style: none; margin: 0; padding: 0; }
+  .toc a {
+    display: block; padding: 6px 10px; font-size: 13.5px; line-height: 1.5;
+    color: var(--muted); text-decoration: none; border-left: 2px solid var(--line);
+  }
+  .toc a:hover { color: var(--brand); }
+  .toc a.current { color: var(--brand); border-left-color: var(--brand); font-weight: 600; }
+
+  /* ---------- content ---------- */
+  main { padding: 26px 40px 90px; }
+  .view[hidden] { display: none; }
+  .crumbs { display: flex; align-items: center; font-size: 14px; color: var(--muted); margin-bottom: 0; }
+  .crumbs a { color: var(--brand); text-decoration: none; display: inline-flex; align-items: center; }
+  .crumbs a:hover { text-decoration: underline; }
+  .crumbs .crumb-home svg { width: 17px; height: 17px; }
+  .crumbs span { margin: 0 8px; opacity: .7; }
+  .page-title { font-size: 25px; font-weight: 700; line-height: 1.35; margin: 54px 0 16px; color: var(--ink-strong); }
+  .doc-body > *:first-child { margin-top: 0; }
+  h2.sub {
+    font-size: 21px; font-weight: 700; color: var(--ink-strong); margin: 44px 0 14px;
+    scroll-margin-top: calc(var(--header-h) + 16px);
+  }
+  p { margin: 0 0 16px; }
+  strong { color: var(--ink-strong); font-weight: 700; }
+  a { color: var(--brand); }
+  ul, ol { padding-left: 24px; margin: 0 0 18px; }
+  li { margin-bottom: 10px; }
+  li > ul { margin-top: 8px; }
+  ol.steps > li::marker { font-weight: 700; color: var(--brand); }
+  ul.checklist { list-style: none; padding-left: 0; }
+  ul.checklist li { display: flex; gap: 10px; align-items: flex-start; }
+  code {
+    background: #f1f5f9; padding: 2px 6px; border-radius: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em;
+  }
+  pre { background: var(--ink-strong); color: #e2e8f0; padding: 14px 16px; border-radius: var(--radius); overflow-x: auto; }
+  pre code { background: none; color: inherit; padding: 0; }
+  .callout {
+    margin: 20px 0; padding: 14px 16px;
+    border-left: 4px solid var(--brand); background: var(--active); border-radius: 6px;
+  }
+  .callout.note { border-left-color: #16a34a; background: #f0fdf4; }
+  .callout p:last-child { margin-bottom: 0; }
+  .table-wrap { overflow-x: auto; margin: 0 0 20px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: #f8fafc; color: var(--ink-strong); font-weight: 600; }
+  figure { margin: 22px 0 28px; }
+  figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+  figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); }
+
+  /* ---------- home cards ---------- */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 26px 0 30px; }
+  .card {
+    display: flex; flex-direction: column; gap: 6px; padding: 16px 18px;
+    text-decoration: none; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; background: #fff;
+    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease;
+  }
+  .card:hover { border-color: var(--brand); box-shadow: 0 8px 20px rgba(8,82,194,.10); transform: translateY(-2px); }
+  .card-title { font-weight: 700; color: var(--ink-strong); }
+  .card-text { font-size: 14px; color: var(--muted); }
+  .card-more { font-size: 13px; color: var(--brand); font-weight: 600; }
+
+  /* ---------- footer furniture ---------- */
+  .helpful {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    margin: 60px 0 0; padding: 20px 24px;
+    border: 1px solid var(--line); border-radius: var(--radius); background: #f8fafc;
+    font-weight: 700; font-size: 16px; color: var(--ink-strong);
+  }
+  .vote {
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 7px 22px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; color: var(--ink-strong);
+  }
+  .vote:hover { border-color: var(--brand); color: var(--brand); }
+  .vote[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .thanks { font-weight: 500; color: #16a34a; }
+  .updated { margin: 40px 0 0; padding-top: 26px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .pager { display: flex; justify-content: space-between; gap: 20px; margin: 26px 0 0; }
+  .pager a {
+    display: flex; flex-direction: column; gap: 4px; text-decoration: none;
+    padding: 14px 20px; border: 1px solid var(--line); border-radius: var(--radius);
+    min-width: 260px; background: #fff;
+  }
+  .pager a:hover { border-color: var(--brand); }
+  .pager span { font-size: 13px; color: var(--muted); }
+  .pager strong { color: var(--ink-strong); font-size: 17px; }
+  .pager-next { text-align: right; }
+
+  /* ---------- ask button ---------- */
+  .ask {
+    position: fixed; right: 22px; bottom: 22px; z-index: 25;
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--brand); color: #fff; border: 0; border-radius: 999px;
+    padding: 12px 20px; font: inherit; font-weight: 600; cursor: pointer;
+    box-shadow: 0 10px 24px rgba(8,82,194,.32);
+  }
+  .ask:hover { background: var(--brand-dark); }
+  .ask svg { width: 18px; height: 18px; }
+
+  @media (max-width: 1680px) { :root { --gutter: 120px; } }
+  @media (max-width: 1520px) { :root { --gutter: 40px; } }
+  @media (max-width: 1320px) {
+    :root { --gutter: 0px; }
+    .shell { grid-template-columns: 0 var(--sidebar-w) minmax(0, var(--content-w)) 0; }
+    .toc-col { display: none; }
+  }
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    .topbar { display: flex; gap: 16px; padding: 0 16px; }
+    .search { max-width: none; }
+    .sidebar {
+      position: fixed; top: var(--header-h); left: 0; width: 300px; z-index: 20;
+      transform: translateX(-100%); transition: transform .2s ease;
+      box-shadow: 0 12px 30px rgba(15,23,42,.18);
+    }
+    body[data-nav="open"] .sidebar { transform: none; }
+    .menu-btn { display: inline-block; }
+    main { padding: 24px 18px 90px; }
+    .page-title { font-size: 24px; }
+    .pager { flex-direction: column; }
+    .brand .docs, .brand .sep { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <button class="menu-btn" type="button" aria-label="Toggle navigation">Menu</button>
+  <a class="brand" href="#home" data-view="home">
+    <span class="mark">AF</span>
+    <b>Awesome FAQ</b><span class="sep">|</span><span class="docs">Docs</span>
+  </a>
+  <div class="search">
+    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <input id="q" type="search" placeholder="Search..." autocomplete="off" aria-label="Search the documentation" />
+    <span class="kbd">&#8984;K</span>
+    <ul class="results" id="results" hidden></ul>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+      <div class="nav-group" data-group="getting-started">
+        <button class="nav-group-head" data-view="introduction" data-group="getting-started" aria-expanded="true">
+          <span>Getting Started</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <ul class="nav-items">
+          <li><a href="#introduction" data-view="introduction">Introduction</a></li>
+          <li><a href="#pre-requirements" data-view="pre-requirements">Pre-Requirements</a></li>
+          <li><a href="#installation" data-view="installation">Installation</a></li>
+          <li><a href="#license-activation" data-view="license-activation">License Activation</a></li>
+        </ul>
+      </div>
+      <div class="nav-group" data-group="settings">
+        <button class="nav-group-head" data-view="settings" data-group="settings">
+          <span>Settings</span>
+        </button>
+      </div>
+      <div class="nav-group" data-group="how-to-use">
+        <button class="nav-group-head" data-view="display-faqs" data-group="how-to-use" aria-expanded="true">
+          <span>How To Use</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <ul class="nav-items">
+          <li><a href="#display-faqs" data-view="display-faqs">Display FAQs</a></li>
+          <li><a href="#shortcode--configure" data-view="shortcode--configure">ShortCode- Configure</a></li>
+          <li><a href="#gutenberg--configure" data-view="gutenberg--configure">Gutenberg- Configure</a></li>
+          <li><a href="#themes" data-view="themes">Themes</a></li>
+          <li><a href="#ai-generator" data-view="ai-generator">AI Generator</a></li>
+          <li><a href="#nested-faq" data-view="nested-faq">Nested FAQ</a></li>
+          <li><a href="#bento-faq" data-view="bento-faq">Bento FAQ</a></li>
+          <li><a href="#ask-ai" data-view="ask-ai">Ask AI</a></li>
+          <li><a href="#ask-ai-dashboard" data-view="ask-ai-dashboard">Ask AI Dashboard</a></li>
+          <li><a href="#woocommerce" data-view="woocommerce">WooCommerce</a></li>
+          <li><a href="#analytics" data-view="analytics">Analytics</a></li>
+        </ul>
+      </div>
+      <div class="nav-group" data-group="faqs">
+        <button class="nav-group-head" data-view="faqs" data-group="faqs">
+          <span>FAQs</span>
+        </button>
+      </div>
+  </aside>
+
+  <main>
+    <section class="view" id="view-home" data-view="home">
+      <div class="doc-body">
+        <h1 class="page-title">Welcome to the official Awesome FAQ Docs page!</h1>
+<p>Welcome to the official Awesome FAQ Docs page!</p>
+<p>Check each and every part of the <strong>Awesome FAQ</strong> plugin with screenshots and get suggestions directly from the plugin authors!</p>
+<p>WordPress makes it easy to build anything online and customize or personalize it as you want. bPlugins team working to power up WordPress and make your journey easier.</p>
+      </div>
+      <div class="cards">
+        <a class="card" href="#introduction" data-view="introduction">
+          <span class="card-title">Getting Started</span>
+          <span class="card-text">Awesome FAQ is a FAQ builder plugin that lets you display beautiful, responsive question and answer sections on your website. Build them with Gutenberg blocks or a shortcode, and place them in posts, pages, widgets, and WooCommerce product pages.</span>
+          <span class="card-more">4 pages &rarr;</span>
+        </a>
+        <a class="card" href="#settings" data-view="settings">
+          <span class="card-title">Settings</span>
+          <span class="card-text">Awesome FAQ keeps almost everything on the block itself, so a page can look exactly how that page needs to look. Only a few things are set once for the whole site, and this page covers them.</span>
+          <span class="card-more">Open &rarr;</span>
+        </a>
+        <a class="card" href="#display-faqs" data-view="display-faqs">
+          <span class="card-title">How To Use</span>
+          <span class="card-text">Every block ships in one inserter category called <strong>Awesome FAQ</strong>.</span>
+          <span class="card-more">11 pages &rarr;</span>
+        </a>
+        <a class="card" href="#faqs" data-view="faqs">
+          <span class="card-title">FAQs</span>
+          <span class="card-text"><strong>Do I need to know how to code?</strong></span>
+          <span class="card-more">Open &rarr;</span>
+        </a>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+    </section>
+    <section class="view" id="view-introduction" data-view="introduction" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> Getting Started</nav>
+      <h1 class="page-title">Introduction</h1>
+      <div class="doc-body">
+<p>Awesome FAQ is a FAQ builder plugin that lets you display beautiful, responsive question and answer sections on your website. Build them with Gutenberg blocks or a shortcode, and place them in posts, pages, widgets, and WooCommerce product pages.</p>
+<p>The plugin is lightweight, ad-free, and needs no coding. FAQPage schema (JSON-LD) is built in, so your questions can appear as Google rich results without a separate SEO plugin.</p>
+<p><strong>What you get:</strong></p>
+<ul><li>12 accordion themes, including search, category, tab, and preview layouts.</li><li>Gutenberg blocks and shortcode support.</li><li>FAQPage schema for SEO rich results.</li><li>AI answer generation, and an AI FAQ set generator.</li><li>Nested FAQ, Bento FAQ, and Ask AI blocks (Pro).</li><li>WooCommerce product FAQs (Pro).</li><li>Click analytics, so you can see which questions visitors open (Pro).</li></ul>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <span></span>
+        <a class="pager-next" href="#settings" data-view="settings"><span>Next &rarr;</span><strong>Settings</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-pre-requirements" data-view="pre-requirements" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> Getting Started</nav>
+      <h1 class="page-title">Pre-Requirements</h1>
+      <div class="doc-body">
+<ul><li>WordPress 6.5 or higher</li><li>PHP 7.4 or higher</li><li>Either Awesome FAQ or Awesome FAQ Pro</li></ul>
+<p>The AI features also need WordPress 7.0 with an AI provider connected under <strong>Settings → Connectors</strong>, or an API key saved in <strong>WooCommerce → Settings → FAQ AI Settings</strong>. WooCommerce product FAQs need WooCommerce active.</p>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <span></span>
+        <a class="pager-next" href="#settings" data-view="settings"><span>Next &rarr;</span><strong>Settings</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-installation" data-view="installation" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> Getting Started</nav>
+      <h1 class="page-title">Installation</h1>
+      <div class="doc-body">
+<p>You can install Awesome FAQ in three ways.</p>
+<h2 class="sub" id="install-by-uploading-plugin">Install By Uploading Plugin</h2>
+<ol class="steps"><li>Download the <code>faq-and-answers.zip</code> file.</li><li>Log in to your WordPress admin area.</li><li>Go to <strong>Plugins → Add New</strong>, then click <strong>Upload Plugin</strong>.</li><li>Choose the ZIP file and click <strong>Install Now</strong>.</li><li>Click <strong>Activate Plugin</strong>.</li></ol>
+<figure><img src="screenshots/21-install-by-upload.png" alt="Awesome FAQ- Install by Upload" /><figcaption>Awesome FAQ- Install by Upload</figcaption></figure>
+<h2 class="sub" id="install-by-searching-plugin">Install By Searching Plugin</h2>
+<ol class="steps"><li>Log in to your WordPress admin area.</li><li>Go to <strong>Plugins → Add New</strong>.</li><li>Search for <strong>Awesome FAQ</strong>.</li><li>Click <strong>Install Now</strong>, then click <strong>Activate</strong>.</li></ol>
+<figure><img src="screenshots/22-install-by-search.png" alt="Awesome FAQ- Install by Search" /><figcaption>Awesome FAQ- Install by Search</figcaption></figure>
+<h2 class="sub" id="install-plugin-using-ftp">Install Plugin Using FTP</h2>
+<ol class="steps"><li>Extract the <code>faq-and-answers.zip</code> folder on your computer.</li><li>Upload the extracted folder to <code>/wp-content/plugins/</code> over FTP.</li><li>Go to <strong>Dashboard → Plugins → Installed Plugins</strong> and activate <strong>Awesome FAQ</strong>.</li></ol>
+<h2 class="sub" id="allow-after-install">Allow after Install</h2>
+<p>After activation, a notice asks your permission to send update and feature notifications. Click <strong>Allow &amp; Continue</strong> to keep getting update notices, or skip it. The plugin works either way.</p>
+<figure><img src="screenshots/23-allow-after-install.png" alt="Awesome FAQ- Allow after Install" /><figcaption>Awesome FAQ- Allow after Install</figcaption></figure>
+<h2 class="sub" id="awesome-faq-menu">Awesome FAQ Menu</h2>
+<p>A new <strong>Awesome FAQ</strong> menu appears in the admin sidebar.</p>
+<div class="table-wrap"><table><thead><tr><th>Menu item</th><th>What it holds</th></tr></thead><tbody><tr><td><strong>Awesome FAQ</strong></td><td>Every saved FAQ, with a <strong>ShortCode</strong> and an <strong>Analytics</strong> column</td></tr><tr><td><strong>Add New</strong></td><td>Build a new FAQ and get its shortcode</td></tr><tr><td><strong>Analytics</strong></td><td>Click reporting for every tracked question (Pro)</td></tr><tr><td><strong>Ask AI</strong></td><td>The answer assistant dashboard, knowledge base, and settings (Pro)</td></tr><tr><td><strong>Demo &amp; Help</strong></td><td>Welcome, Blocks, Demos, Activation, and Our Plugins</td></tr></tbody></table></div>
+<figure><img src="screenshots/24-admin-menu.png" alt="Awesome FAQ- Admin Menu" /><figcaption>Awesome FAQ- Admin Menu</figcaption></figure>
+<div class="callout tip"><p>💡 <strong>Tip:</strong> Clear your page cache (WP Rocket, LiteSpeed Cache, or your host cache) after you save FAQ settings, so visitors see the new version.</p></div>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <span></span>
+        <a class="pager-next" href="#settings" data-view="settings"><span>Next &rarr;</span><strong>Settings</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-license-activation" data-view="license-activation" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> Getting Started</nav>
+      <h1 class="page-title">License Activation</h1>
+      <div class="doc-body">
+<p>Activate your key once to switch on the Pro blocks, themes, and AI features, and to receive automatic updates.</p>
+<ol class="steps"><li>Go to <strong>Awesome FAQ → Demo &amp; Help</strong> and open the <strong>Activation</strong> tab.</li><li>Click <strong>Activate License</strong>.</li></ol>
+<figure><img src="screenshots/25-activate-license.png" alt="Awesome FAQ- Activate License" /><figcaption>Awesome FAQ- Activate License</figcaption></figure>
+<ol class="steps"><li>Paste the license key from your purchase e-mail into the field.</li><li>Click <strong>Activate</strong> and wait for the confirmation.</li></ol>
+<figure><img src="screenshots/26-insert-license.png" alt="Awesome FAQ- Insert License" /><figcaption>Awesome FAQ- Insert License</figcaption></figure>
+<p>The tab then shows your active license. Use <strong>Deactivate</strong> there before moving the license to another site.</p>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <span></span>
+        <a class="pager-next" href="#settings" data-view="settings"><span>Next &rarr;</span><strong>Settings</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-settings" data-view="settings" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> Settings</nav>
+      <h1 class="page-title">Settings</h1>
+      <div class="doc-body">
+<p>Awesome FAQ keeps almost everything on the block itself, so a page can look exactly how that page needs to look. Only a few things are set once for the whole site, and this page covers them.</p>
+<div class="table-wrap"><table><thead><tr><th>Setting</th><th>Where it lives</th></tr></thead><tbody><tr><td>Which blocks appear in the inserter</td><td><strong>Awesome FAQ → Demo &amp; Help → Blocks</strong></td></tr><tr><td>License key</td><td><strong>Awesome FAQ → Demo &amp; Help → Activation</strong></td></tr><tr><td>AI provider and API key</td><td><strong>Settings → Connectors</strong>, or <strong>WooCommerce → Settings → FAQ AI Settings</strong></td></tr><tr><td>Product FAQ count and position</td><td><strong>WooCommerce → Settings → FAQ AI Settings</strong></td></tr><tr><td>Ask AI spending and abuse limits</td><td><strong>Awesome FAQ → Ask AI → Settings</strong></td></tr><tr><td>Analytics retention</td><td><strong>Awesome FAQ → Analytics</strong></td></tr></tbody></table></div>
+<h2 class="sub" id="block-manager">Block Manager</h2>
+<p>Go to <strong>Awesome FAQ → Demo &amp; Help</strong> and open the <strong>Blocks</strong> tab. Every block the plugin ships is listed with a switch: <strong>Awesome FAQ</strong>, <strong>Nested FAQ</strong>, <strong>Bento FAQ</strong>, and <strong>Ask AI</strong>.</p>
+<p>Switch a block off and it disappears from the inserter, which keeps the editor tidy when your team only uses one of them. Switch it back on at any time. Turning a block off does not delete content already placed with it.</p>
+<figure><img src="screenshots/27-block-manager.png" alt="Awesome FAQ- Block Manager" /><figcaption>Awesome FAQ- Block Manager</figcaption></figure>
+<p>The same screen holds four more tabs:</p>
+<ul><li><strong>Welcome</strong> gives quick links for adding a block, creating a shortcode FAQ, and opening the editor.</li><li><strong>Demos</strong> links to a live example of every theme and block, so you can see one before you build it.</li><li><strong>Activation</strong> holds your license key, covered under <a href="#license-activation">License Activation</a>.</li><li><strong>Our Plugins</strong> lists the other bPlugins products.</li></ul>
+<p>On a free install the screen also shows <strong>Pricing</strong> and a <strong>Feature Comparison</strong> between free and Pro.</p>
+<h2 class="sub" id="ai-connection">AI Connection</h2>
+<p>The AI features need a provider. You have two options, and you only need one.</p>
+<div class="table-wrap"><table><thead><tr><th>Option</th><th>Where</th><th>When to use it</th></tr></thead><tbody><tr><td>WordPress AI Client</td><td><strong>Settings → Connectors</strong></td><td>WordPress 7.0 or newer. Connect once, and every plugin on the site shares it</td></tr><tr><td>Direct API key</td><td><strong>WooCommerce → Settings → FAQ AI Settings</strong></td><td>Any other case, or to override the core client with your own OpenAI or Anthropic key</td></tr></tbody></table></div>
+<p>Until a provider is connected, the AI buttons report what is missing, and the Ask AI block still answers anything that matches one of your FAQs exactly.</p>
+<h2 class="sub" id="faq-ai-settings">FAQ AI Settings</h2>
+<p>Go to <strong>WooCommerce → Settings → FAQ AI Settings</strong> to set the AI provider, the API key, the <strong>Default FAQ Count</strong>, and the <strong>FAQ Display Position</strong> for product pages. Full details are on the <a href="#woocommerce">WooCommerce</a> page.</p>
+<p>The Ask AI assistant keeps its own spending and abuse limits under <strong>Awesome FAQ → Ask AI → Settings</strong>, covered on the <a href="#ask-ai-dashboard">Ask AI Dashboard</a> page.</p>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <a class="pager-prev" href="#introduction" data-view="introduction"><span>&larr; Previous</span><strong>Getting Started</strong></a>
+        <a class="pager-next" href="#display-faqs" data-view="display-faqs"><span>Next &rarr;</span><strong>How To Use</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-display-faqs" data-view="display-faqs" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> How To Use</nav>
+      <h1 class="page-title">Display FAQs</h1>
+      <div class="doc-body">
+<p>Every block ships in one inserter category called <strong>Awesome FAQ</strong>.</p>
+<div class="table-wrap"><table><thead><tr><th>Block</th><th>What it does</th><th>Plan</th></tr></thead><tbody><tr><td><strong>Awesome FAQ</strong></td><td>Classic accordion with 12 themes, search, and category filters</td><td>Free</td></tr><tr><td><strong>Nested FAQ</strong></td><td>Multi-level accordion, with sub questions inside a question</td><td>Pro</td></tr><tr><td><strong>Bento FAQ</strong></td><td>Grid of FAQ cards, each answer opens in a focused dialog</td><td>Pro</td></tr><tr><td><strong>Ask AI</strong></td><td>Answer assistant that replies from your own FAQs</td><td>Pro</td></tr><tr><td><strong>FAQ Item</strong></td><td>One question inside a Nested FAQ, the answer accepts any blocks</td><td>Pro</td></tr><tr><td><strong>FAQ Builder</strong></td><td>The picker that starts a new FAQ, then hands you the shortcode</td><td>Pro</td></tr></tbody></table></div>
+<h2 class="sub" id="using-gutenberg">Using Gutenberg</h2>
+<ol class="steps"><li>Open the page or post where the FAQ belongs.</li><li>Click the <strong>Add Block</strong> (+) button and search for <strong>Awesome FAQ</strong>.</li><li>Add the block. It arrives with two sample questions, so you can see the layout right away.</li><li>Open the block sidebar, expand <strong>FAQ Item</strong>, and replace the samples with your own questions.</li><li>Click <strong>Publish</strong>.</li></ol>
+<h2 class="sub" id="using-shortcode">Using ShortCode</h2>
+<ol class="steps"><li>Go to <strong>Awesome FAQ → Add New</strong>.</li><li>Build the FAQ the same way you would on a page.</li><li>Click <strong>Publish</strong>, then copy the generated shortcode.</li><li>Paste the shortcode into any post, page, or widget.</li></ol>
+<p>On a Pro install, <strong>Add New</strong> opens the <strong>FAQ Builder</strong> picker first, so you choose <strong>Awesome FAQ</strong>, <strong>Nested FAQ</strong>, <strong>Bento FAQ</strong>, or <strong>Ask AI</strong> before you write anything. On a free install the standard <strong>Awesome FAQ</strong> block is placed for you.</p>
+<figure><img src="screenshots/28-faq-builder.png" alt="Awesome FAQ- FAQ Builder" /><figcaption>Awesome FAQ- FAQ Builder</figcaption></figure>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <a class="pager-prev" href="#settings" data-view="settings"><span>&larr; Previous</span><strong>Settings</strong></a>
+        <a class="pager-next" href="#faqs" data-view="faqs"><span>Next &rarr;</span><strong>FAQs</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-shortcode--configure" data-view="shortcode--configure" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> How To Use</nav>
+      <h1 class="page-title">ShortCode- Configure</h1>
+      <div class="doc-body">
+<h2 class="sub" id="create-a-faq">Create a FAQ</h2>
+<ol class="steps"><li>Go to <strong>Awesome FAQ → Add New</strong>.</li><li>Give the FAQ a title. The title is for your own reference on the list screen.</li><li>Add your questions and answers, then set a theme, colors, and options.</li><li>Click <strong>Publish</strong>.</li></ol>
+<h2 class="sub" id="copy-the-shortcode">Copy the ShortCode</h2>
+<p>Open <strong>Awesome FAQ</strong> to see every saved FAQ. Click the field in the <strong>ShortCode</strong> column and it copies to your clipboard.</p>
+<pre><code>[faq id=123]</code></pre>
+<figure><img src="screenshots/29-shortcode-column.png" alt="Awesome FAQ- ShortCode Column" /><figcaption>Awesome FAQ- ShortCode Column</figcaption></figure>
+<h2 class="sub" id="shortcode-attributes">ShortCode Attributes</h2>
+<div class="table-wrap"><table><thead><tr><th>Attribute</th><th>Type</th><th>Default</th><th>Description</th></tr></thead><tbody><tr><td><code>id</code></td><td>integer</td><td>none</td><td>The published FAQ post ID. Required.</td></tr></tbody></table></div>
+<p>The shortcode renders the same theme, colors, and options you set while building the FAQ, so nothing needs to be configured twice.</p>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <a class="pager-prev" href="#settings" data-view="settings"><span>&larr; Previous</span><strong>Settings</strong></a>
+        <a class="pager-next" href="#faqs" data-view="faqs"><span>Next &rarr;</span><strong>FAQs</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-gutenberg--configure" data-view="gutenberg--configure" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> How To Use</nav>
+      <h1 class="page-title">Gutenberg- Configure</h1>
+      <div class="doc-body">
+<p>Select the <strong>Awesome FAQ</strong> block and open the block settings sidebar. It has a <strong>General</strong> tab and a <strong>Style</strong> tab.</p>
+<h2 class="sub" id="theme-switch">Theme Switch</h2>
+<p>Expand <strong>Theme Switch</strong> and pick a theme from the <strong>Theme</strong> dropdown. All twelve are listed there.</p>
+<figure><img src="screenshots/01-theme-switch-dropdown.png" alt="Awesome FAQ- Theme Switch" /><figcaption>Awesome FAQ- Theme Switch</figcaption></figure>
+<p>You can also switch without the sidebar. Select the block and use the theme switcher in the block toolbar, which shows the first seven themes and a <strong>More Themes</strong> button for the rest.</p>
+<h2 class="sub" id="faq-schema-settings">FAQ Schema Settings</h2>
+<p>FAQPage structured data (JSON-LD) is built in, so no separate SEO plugin is needed for it.</p>
+<ol class="steps"><li>Turn on <strong>Enable FAQ Schema</strong>.</li><li>Set <strong>Max FAQ Items For Schema</strong> between 1 and 16. This control is Pro.</li></ol>
+<figure><img src="screenshots/06-faq-schema-and-faq-item-panel.png" alt="Awesome FAQ- FAQ Schema &amp; FAQ Item" /><figcaption>Awesome FAQ- FAQ Schema &amp; FAQ Item</figcaption></figure>
+<p>Keep the toggle on for one block per page only. Two blocks printing schema mark the same page up twice.</p>
+<h2 class="sub" id="faq-item">FAQ Item</h2>
+<p>Each row in <strong>FAQ Item</strong> is one question.</p>
+<ol class="steps"><li>Click <strong>+ Add New Item</strong> to create a question.</li><li>Type the question into the <strong>Question</strong> field.</li><li>Type the answer into the <strong>Answer</strong> field.</li><li>Drag the handle to reorder a row, use the copy icon to duplicate it, or the X to delete it.</li></ol>
+<p>Two more fields appear depending on the theme:</p>
+<ul><li><strong>Category</strong> groups the question, for the category, search, and filter themes.</li><li><strong>Image</strong> adds a picture to the answer, for the themes that display one.</li></ul>
+<p>Turn on <strong>Add Classic Editor For Answer</strong> (Pro) to swap the plain text field for a formatting toolbar, for links, bold text, lists, and headings inside an answer.</p>
+<h2 class="sub" id="faq-icon">FAQ Icon</h2>
+<p>Expand <strong>FAQ Icon</strong> and pick the <strong>Open</strong> and <strong>Close</strong> icons from the icon library. The panel is hidden for the themes that draw their own marker.</p>
+<h2 class="sub" id="options">Options</h2>
+<p>Expand <strong>Options</strong> to show or hide parts of the section:</p>
+<ul><li><strong>FAQ Header ( Show &amp; Hide )</strong></li><li><strong>FAQ Search-bar ( Show &amp; Hide )</strong></li><li><strong>FAQ Filter ( Show &amp; Hide )</strong></li><li><strong>Header Title ( Show &amp; Hide )</strong></li><li><strong>Header Description ( Show &amp; Hide )</strong></li><li><strong>FAQ Category Title ( Show &amp; Hide )</strong></li></ul>
+<p>With the header on, a <strong>Header Content</strong> panel appears where you set the <strong>Title</strong> and <strong>SubTitle</strong>.</p>
+<h2 class="sub" id="style">Style</h2>
+<p>Switch to the <strong>Style</strong> tab. The panels change with the theme, so you only see controls that apply to what is on screen.</p>
+<div class="table-wrap"><table><thead><tr><th>Panel</th><th>Controls</th></tr></thead><tbody><tr><td><strong>Layout Design</strong></td><td>Column count, row gap, column gap, per device</td></tr><tr><td><strong>Container Style</strong> or <strong>Card Style</strong></td><td>Background, padding, border</td></tr><tr><td><strong>Header Style</strong> or <strong>Number Style</strong></td><td>Background, title and subtitle typography, color, alignment</td></tr><tr><td><strong>Category Style</strong></td><td>Button typography, color, background, padding, border, category title</td></tr><tr><td><strong>Question Style</strong></td><td>Typography, color, background</td></tr><tr><td><strong>Answer Style</strong></td><td>Typography, color, background</td></tr><tr><td><strong>Icon Style</strong></td><td>Size, color, background, border</td></tr><tr><td><strong>Section Title Style</strong></td><td>Section labels, Side-by-Side Preview theme only</td></tr><tr><td><strong>Progress Bar Style</strong></td><td>Progress bar background, Side-by-Side Preview theme only</td></tr><tr><td><strong>Question Container Style</strong></td><td>Question panel background, Side-by-Side Preview theme only</td></tr></tbody></table></div>
+<p>Every size control accepts a unit, and the device icons above a control set desktop, tablet, and mobile values separately.</p>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <a class="pager-prev" href="#settings" data-view="settings"><span>&larr; Previous</span><strong>Settings</strong></a>
+        <a class="pager-next" href="#faqs" data-view="faqs"><span>Next &rarr;</span><strong>FAQs</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-themes" data-view="themes" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> How To Use</nav>
+      <h1 class="page-title">Themes</h1>
+      <div class="doc-body">
+<p>The theme decides the whole look, and every theme stays fully editable afterwards.</p>
+<div class="table-wrap"><table><thead><tr><th>Theme</th><th>Look</th><th>Plan</th></tr></thead><tbody><tr><td><strong>Default</strong></td><td>Plain accordion, hairline framed rows</td><td>Free</td></tr><tr><td><strong>Theme One</strong></td><td>Accordion with card rows, a border and a soft shadow</td><td>Free</td></tr><tr><td><strong>Theme Two</strong></td><td>Numbered timeline, one card per question</td><td>Free</td></tr><tr><td><strong>Theme Three</strong></td><td>Accordion with hairline rows and its own question styling</td><td>Free</td></tr><tr><td><strong>Theme Four</strong></td><td>Accordion with tinted, rounded rows</td><td>Free</td></tr><tr><td><strong>Multi-Column Theme</strong></td><td>Numbered cards laid out in columns</td><td>Free</td></tr><tr><td><strong>Vertical Tabs Theme</strong></td><td>Closed questions become vertical strips, the open one expands</td><td>Free</td></tr><tr><td><strong>Category wise Theme</strong></td><td>Questions grouped under category headings, side by side</td><td>Pro</td></tr><tr><td><strong>Minimalist Search Theme</strong></td><td>Search field above a stripped-back list</td><td>Pro</td></tr><tr><td><strong>Hero Category &amp; Search Theme</strong></td><td>Colored hero with a search field and category pills</td><td>Pro</td></tr><tr><td><strong>Side-by-Side Preview Theme</strong></td><td>Question list one side, answer the other, with a progress bar</td><td>Pro</td></tr><tr><td><strong>Badge List Theme</strong></td><td>Card rows with a ribbon icon on the question bar</td><td>Pro</td></tr></tbody></table></div>
+<p>The first five are variations on one accordion, so pick by eye in the editor. Everything below them changes the layout itself.</p>
+<h2 class="sub" id="default-theme">Default Theme</h2>
+<p>One question per row, framed with a hairline, and the open and close icon on the left. This is what a new block looks like before you change anything.</p>
+<figure><img src="screenshots/32-theme-default.png" alt="Awesome FAQ- Default Theme" /><figcaption>Awesome FAQ- Default Theme</figcaption></figure>
+<h2 class="sub" id="hero-category--search-theme">Hero Category &amp; Search Theme</h2>
+<p>A colored hero band sits above the list, holding the title, the subtitle, a live search field, and one pill per category. Visitors filter by clicking <strong>All</strong> or a category name.</p>
+<figure><img src="screenshots/02-theme-hero-category-search.png" alt="Awesome FAQ- Hero Category &amp; Search Theme" /><figcaption>Awesome FAQ- Hero Category &amp; Search Theme</figcaption></figure>
+<h2 class="sub" id="vertical-tabs-theme">Vertical Tabs Theme</h2>
+<p>Closed questions collapse into narrow vertical strips, with the question text turned on its side, and the open one expands to fill the row. It suits a small set of long answers on a wide screen.</p>
+<figure><img src="screenshots/03-theme-vertical-tabs.png" alt="Awesome FAQ- Vertical Tabs Theme" /><figcaption>Awesome FAQ- Vertical Tabs Theme</figcaption></figure>
+<h2 class="sub" id="category-wise-theme">Category wise Theme</h2>
+<p>Questions are grouped under their category heading, and the groups sit next to each other in columns. Set the category on each item in the <strong>FAQ Item</strong> panel, then set the column count under <strong>Layout Design</strong>.</p>
+<figure><img src="screenshots/04-theme-category-wise.png" alt="Awesome FAQ- Category wise Theme" /><figcaption>Awesome FAQ- Category wise Theme</figcaption></figure>
+<h2 class="sub" id="side-by-side-preview-theme">Side-by-Side Preview Theme</h2>
+<p>The question list sits in one panel and the answer opens in the other, so a long answer never pushes the list around. Each column carries a small section title, and a progress bar under the answer shows which question of the set is open.</p>
+<figure><img src="screenshots/05-theme-side-by-side-preview.png" alt="Awesome FAQ- Side-by-Side Preview Theme" /><figcaption>Awesome FAQ- Side-by-Side Preview Theme</figcaption></figure>
+<div class="callout tip"><p>💡 <strong>Tip:</strong> Switch themes freely. Your questions, answers, and categories are kept, so you can preview several looks before you publish.</p></div>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <a class="pager-prev" href="#settings" data-view="settings"><span>&larr; Previous</span><strong>Settings</strong></a>
+        <a class="pager-next" href="#faqs" data-view="faqs"><span>Next &rarr;</span><strong>FAQs</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-ai-generator" data-view="ai-generator" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> How To Use</nav>
+      <h1 class="page-title">AI Generator</h1>
+      <div class="doc-body">
+<h2 class="sub" id="generate-faqs-with-ai">Generate FAQs with AI</h2>
+<p>Select the block and click <strong>Generate FAQs with AI</strong> in the block toolbar. The same button also sits at the top of the <strong>General</strong> tab.</p>
+<figure><img src="screenshots/07-ai-faqs-generator-modal.png" alt="Awesome FAQ- AI FAQs Generator" /><figcaption>Awesome FAQ- AI FAQs Generator</figcaption></figure>
+<ol class="steps"><li>Check the status line. <strong>API Key Connected (Ready)</strong> means you are set. If a key is missing, open <strong>Settings → Connectors</strong> and connect a provider.</li><li>Describe your product, service, website, or topic in <strong>Describe Your Topic</strong>. Keep it short and specific, and do not paste long articles.</li><li>Set <strong>Number Of FAQs</strong>, between 1 and 15.</li><li>On the main Awesome FAQ block, pick what to generate under <strong>Ask AI To Generate</strong>:<ul><li><strong>Generate Questions &amp; Answers</strong> writes the content only.</li><li><strong>Customize Your FAQ Design</strong> adjusts colors, backgrounds, and styles to match your site.</li><li><strong>Create a Complete FAQ Section</strong> writes the content and builds the designed section in one pass.</li></ul></li><li>Click <strong>Generate FAQs</strong>, review the draft, then choose <strong>Use These FAQs</strong>, <strong>Regenerate / Edit Prompt</strong>, or <strong>Discard</strong>.</li></ol>
+<p>The generator reads your page title, the page content, and your theme colors, so the draft fits the page it lands on. Nothing is published for you.</p>
+<div class="table-wrap"><table><thead><tr><th>Message</th><th>What to do</th></tr></thead><tbody><tr><td>The request timed out</td><td>Ask for 5 or fewer questions, or shorten the description</td></tr><tr><td>The service is overloaded or rate-limited</td><td>Free provider keys are throttled at busy times. Wait, then retry, or move to a paid key</td></tr><tr><td>No FAQ items generated</td><td>The prompt was too vague. Name the topics you want covered</td></tr><tr><td>WordPress update required</td><td>The AI features need WordPress 7.0 or newer</td></tr></tbody></table></div>
+<h2 class="sub" id="auto-generate-answer">Auto Generate Answer</h2>
+<p>Write the question first, then click <strong>Auto Generate Answer</strong> under the answer field in <strong>FAQ Item</strong>. The AI drafts an answer for that single question, and you can edit it before saving.</p>
+<p>This needs WordPress 7.0 with a provider connected under <strong>Settings → Connectors</strong>. The info icon next to the button reports the current state.</p>
+<div class="callout tip"><p>💡 <strong>Tip:</strong> Read every generated answer before you publish. AI drafts are a starting point, not a finished policy statement.</p></div>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <a class="pager-prev" href="#settings" data-view="settings"><span>&larr; Previous</span><strong>Settings</strong></a>
+        <a class="pager-next" href="#faqs" data-view="faqs"><span>Next &rarr;</span><strong>FAQs</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-nested-faq" data-view="nested-faq" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> How To Use</nav>
+      <h1 class="page-title">Nested FAQ</h1>
+      <div class="doc-body">
+<p>Use <strong>Nested FAQ</strong> when one question needs sub questions under it, for pricing tiers, plan comparisons, or a documentation tree.</p>
+<figure><img src="screenshots/08-nested-faq-editor.png" alt="Awesome FAQ- Nested FAQ Editor" /><figcaption>Awesome FAQ- Nested FAQ Editor</figcaption></figure>
+<h2 class="sub" id="build-the-tree">Build the tree</h2>
+<p>Each question is a <strong>FAQ Item</strong> block, and the answer area accepts any blocks: paragraphs, headings, images, video, columns, groups, and more FAQ Items.</p>
+<ol class="steps"><li>Add the <strong>Nested FAQ</strong> block.</li><li>Click a question title and type over it.</li><li>Click into the answer area and write, or press + to add any block.</li><li>To nest, add a <strong>FAQ Item</strong> block inside an answer.</li></ol>
+<p>A free install allows one nested level and the Default template. Pro raises the limit to three levels and unlocks every template.</p>
+<h2 class="sub" id="templates">Templates</h2>
+<p>Expand <strong>Template</strong> and pick a preset. Each preset sets colors, borders, and spacing, and everything stays editable afterwards.</p>
+<figure><img src="screenshots/09-nested-faq-ai-and-templates.png" alt="Awesome FAQ- Nested FAQ Templates" /><figcaption>Awesome FAQ- Nested FAQ Templates</figcaption></figure>
+<div class="table-wrap"><table><thead><tr><th>Template</th><th>Look</th><th>Plan</th></tr></thead><tbody><tr><td><strong>Default</strong></td><td>Light grey question row, thin border</td><td>Free</td></tr><tr><td><strong>Filled</strong></td><td>Solid colored question bar, white answer</td><td>Pro</td></tr><tr><td><strong>Card</strong></td><td>White cards, soft border, rounded corners</td><td>Pro</td></tr><tr><td><strong>Minimal</strong></td><td>No borders or backgrounds, text only</td><td>Pro</td></tr><tr><td><strong>Outline</strong></td><td>Outlined rows with a tinted open state</td><td>Pro</td></tr><tr><td><strong>Gradient</strong></td><td>Gradient question bar, white answer</td><td>Pro</td></tr></tbody></table></div>
+<figure><img src="screenshots/10-nested-faq-collapsed.png" alt="Awesome FAQ- Nested FAQ Collapsed" /><figcaption>Awesome FAQ- Nested FAQ Collapsed</figcaption></figure>
+<h2 class="sub" id="behaviour-icon-and-style">Behaviour, Icon and Style</h2>
+<ul><li><strong>Allow multiple open at once</strong>. Off keeps it a classic accordion, where opening one row closes its siblings.</li><li><strong>Output FAQPage schema</strong> prints JSON-LD in the page source, server side.</li><li><strong>Icon</strong> sets the marker: <strong>Chevron</strong>, <strong>Plus / Minus</strong>, <strong>Arrow</strong>, or <strong>None</strong>, plus its <strong>Position</strong>, color, and size.</li><li>The <strong>Style</strong> tab holds <strong>Question</strong>, <strong>Answer</strong>, <strong>Nested Questions</strong>, and <strong>Item</strong> panels, so parent and child rows can look different.</li><li><strong>AI Generator</strong> at the top of the <strong>General</strong> tab drafts the whole tree from a prompt.</li></ul>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <a class="pager-prev" href="#settings" data-view="settings"><span>&larr; Previous</span><strong>Settings</strong></a>
+        <a class="pager-next" href="#faqs" data-view="faqs"><span>Next &rarr;</span><strong>FAQs</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-bento-faq" data-view="bento-faq" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> How To Use</nav>
+      <h1 class="page-title">Bento FAQ</h1>
+      <div class="doc-body">
+<p><strong>Bento FAQ</strong> lays your questions out as a grid of cards in mixed sizes, for a landing page where the FAQ has to look designed rather than filed.</p>
+<figure><img src="screenshots/12-bento-faq-grid.png" alt="Awesome FAQ- Bento FAQ Grid" /><figcaption>Awesome FAQ- Bento FAQ Grid</figcaption></figure>
+<h2 class="sub" id="layout">Layout</h2>
+<figure><img src="screenshots/11-bento-faq-layout-panel.png" alt="Awesome FAQ- Bento FAQ Layout" /><figcaption>Awesome FAQ- Bento FAQ Layout</figcaption></figure>
+<ul><li><strong>Columns</strong> sets the grid width, up to 6 on desktop and 4 on smaller screens. Switch the device icons above the slider to set tablet and mobile separately.</li><li><strong>Row gap</strong> and <strong>Column gap</strong> set vertical and horizontal spacing, per device.</li><li><strong>Row height</strong> sets the minimum height of one grid row. Tall and large cards take two.</li></ul>
+<h2 class="sub" id="cards">Cards</h2>
+<p>Expand <strong>Cards</strong> and add one card per question. Each card carries its own settings.</p>
+<div class="table-wrap"><table><thead><tr><th>Setting</th><th>What it does</th></tr></thead><tbody><tr><td><strong>Card size</strong></td><td><strong>Small</strong>, <strong>Wide</strong>, <strong>Tall</strong>, or <strong>Large</strong>. Mix sizes to get the bento look</td></tr><tr><td><strong>Icon</strong></td><td>Pick from the icon library</td></tr><tr><td><strong>Emoji</strong></td><td>Used when no icon is picked, for example 💡 ⚡ 🔒 💳</td></tr><tr><td><strong>Badge</strong></td><td>Optional pill in the corner, for example <strong>Popular</strong></td></tr></tbody></table></div>
+<p>Every card becomes full width on mobile, whatever size you set.</p>
+<h2 class="sub" id="behaviour-and-style">Behaviour and Style</h2>
+<ul><li><strong>Open answer in</strong>: <strong>Modal</strong> opens the answer in a focused dialog, <strong>Expand</strong> opens it in place.</li><li><strong>Color scheme</strong>: <strong>Auto</strong>, <strong>Light</strong>, or <strong>Dark</strong>.</li><li><strong>Show icons</strong> and <strong>Show "Read answer" link</strong> control what appears on a card.</li><li><strong>Reveal cards on scroll</strong> fades cards in as they arrive, and is skipped for visitors who prefer reduced motion.</li><li><strong>Output FAQPage schema</strong> prints JSON-LD so search and AI answer engines can read the questions.</li></ul>
+<p>The <strong>Style</strong> tab holds <strong>Colors</strong>, <strong>Typography</strong>, <strong>Icon</strong>, and <strong>Card</strong> panels, including accent, card background, card border, question text, and answer text.</p>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <a class="pager-prev" href="#settings" data-view="settings"><span>&larr; Previous</span><strong>Settings</strong></a>
+        <a class="pager-next" href="#faqs" data-view="faqs"><span>Next &rarr;</span><strong>FAQs</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-ask-ai" data-view="ask-ai" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> How To Use</nav>
+      <h1 class="page-title">Ask AI</h1>
+      <div class="doc-body">
+<p><strong>Ask AI</strong> puts a question box on your page. A visitor types a question, and the assistant answers from your own FAQ content, listing the entries it used.</p>
+<figure><img src="screenshots/15-ask-ai-frontend.png" alt="Awesome FAQ- Ask AI Preview" /><figcaption>Awesome FAQ- Ask AI Preview</figcaption></figure>
+<h2 class="sub" id="how-an-answer-is-produced">How an answer is produced</h2>
+<p>Nothing is requested and nothing is spent until somebody types a question.</p>
+<ol class="steps"><li>A visitor asks. The form prints with the page, so showing it costs nothing.</li><li>Bot checks run. A hidden field must stay empty, the question has to be 3 to 300 characters, and anything submitted in under two seconds is treated as a script.</li><li>The answer cache is checked. Repeat questions return instantly and cost nothing.</li><li>Your FAQs are searched. If nothing is close enough, the visitor gets related questions instead of a made-up answer.</li><li>An exact match is served in your own wording, with no AI call at all.</li><li>Only then do the per visitor limits and the daily budget apply, so a visitor reading cached or FAQ answers is never locked out.</li><li>The AI writes an answer from your matching FAQ snippets and nothing else. This is the only step that costs a call.</li></ol>
+<h2 class="sub" id="questions">Questions</h2>
+<figure><img src="screenshots/13-ask-ai-questions-panel.png" alt="Awesome FAQ- Ask AI Questions" /><figcaption>Awesome FAQ- Ask AI Questions</figcaption></figure>
+<ul><li><strong>Button text</strong> changes the label on the ask button. Leave it empty for the default.</li><li><strong>Rotating placeholders</strong> cycle through the empty field. The first entry shows before the cycle starts, so set just one to keep it still.</li><li><strong>Suggested questions</strong> appear as clickable chips under the field. Ask one and the answer appears instantly.</li></ul>
+<p>Click <strong>Add</strong> to create an entry, and the bin icon to remove one.</p>
+<h2 class="sub" id="answer">Answer</h2>
+<p>The <strong>Header</strong> panel holds <strong>Show title</strong> and <strong>Show subtitle</strong>. The words are written on the block itself, so switching one off drops it from the page without losing the text.</p>
+<p>The <strong>Answer</strong> panel holds the rest:</p>
+<ul><li><strong>AI answer label</strong> and <strong>FAQ answer label</strong>, so visitors know where an answer came from</li><li><strong>Show sources</strong>, the list of FAQ entries behind the answer</li><li><strong>Ask for feedback</strong>, with an editable <strong>Feedback question</strong> next to the 👍 and 👎 buttons</li><li><strong>Fallback link text</strong> and <strong>Fallback link URL</strong>, for anyone the assistant could not help</li><li><strong>Disclaimer</strong>, the AI notice under the box</li></ul>
+<h2 class="sub" id="style">Style</h2>
+<figure><img src="screenshots/14-ask-ai-style-panel.png" alt="Awesome FAQ- Ask AI Style" /><figcaption>Awesome FAQ- Ask AI Style</figcaption></figure>
+<div class="table-wrap"><table><thead><tr><th>Panel</th><th>Controls</th></tr></thead><tbody><tr><td><strong>Colors</strong></td><td>Accent, text, muted text, box background</td></tr><tr><td><strong>Typography</strong></td><td>Heading and body fonts, heading and subtitle alignment</td></tr><tr><td><strong>Input field</strong></td><td>Background, typed text, placeholder, border</td></tr><tr><td><strong>Suggested questions</strong></td><td>Text, text on hover, background, border</td></tr><tr><td><strong>AI answer box</strong></td><td>Answer text, background, label text and typography, the "Based on" text, source links, the "Was this helpful?" text</td></tr><tr><td><strong>Box</strong></td><td>Padding and border for the whole block</td></tr></tbody></table></div>
+<div class="callout tip"><p>💡 <strong>Tip:</strong> Keep <strong>Show sources</strong> on. The list of FAQ entries behind an answer is what makes visitors trust it.</p></div>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <a class="pager-prev" href="#settings" data-view="settings"><span>&larr; Previous</span><strong>Settings</strong></a>
+        <a class="pager-next" href="#faqs" data-view="faqs"><span>Next &rarr;</span><strong>FAQs</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-ask-ai-dashboard" data-view="ask-ai-dashboard" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> How To Use</nav>
+      <h1 class="page-title">Ask AI Dashboard</h1>
+      <div class="doc-body">
+<p>Everything the assistant does is reported under <strong>Awesome FAQ → Ask AI</strong>. The left menu holds <strong>Dashboard</strong>, <strong>Asked Questions</strong>, <strong>AI Knowledge</strong>, and <strong>Settings</strong>, plus <strong>How it works</strong> under Support.</p>
+<h2 class="sub" id="dashboard">Dashboard</h2>
+<figure><img src="screenshots/16-ask-ai-dashboard.png" alt="Awesome FAQ- Ask AI Dashboard" /><figcaption>Awesome FAQ- Ask AI Dashboard</figcaption></figure>
+<p>The banner at the top walks a new install through three steps: give the assistant knowledge, add the <strong>Ask AI</strong> block to a page, then customize and publish it. Close it once you are set up.</p>
+<p>Under the banner, <strong>Assistant ready</strong> shows the endpoint visitors post to, with a <strong>Copy</strong> button and the provider currently answering, for example <strong>WordPress AI Client</strong>.</p>
+<div class="table-wrap"><table><thead><tr><th>Card</th><th>What it tells you</th></tr></thead><tbody><tr><td><strong>Questions today</strong></td><td>Volume, with a trend against the previous 7 days</td></tr><tr><td><strong>Answered for free</strong></td><td>Share of replies that came from the cache or straight from a FAQ</td></tr><tr><td><strong>AI calls today</strong></td><td>Calls used, against your daily allowance</td></tr><tr><td><strong>Unanswered</strong></td><td>Questions no FAQ covered</td></tr><tr><td><strong>Found helpful</strong></td><td>👍 and 👎 totals from visitors</td></tr></tbody></table></div>
+<p>Below the cards:</p>
+<ul><li><strong>Last 14 days</strong> is one bar per day, split into <strong>Cached</strong>, <strong>From a FAQ</strong>, and <strong>Answered by AI</strong>. Hover a bar for the exact split.</li><li><strong>Today's AI budget</strong> shows calls used against the ceiling. Cached answers and answers taken straight from a FAQ are free and never counted, and the counter resets at midnight UTC.</li><li><strong>Knowledge base</strong> shows how many question and answer pairs the assistant can draw from, split between your FAQs and your own answers.</li><li><strong>Today so far</strong> is a single bar of the same three colors. The more of it that is blue or green, the less the assistant costs you.</li><li><strong>Top gaps to fill</strong> lists the questions asked most that no FAQ answers yet, with a <strong>View all questions</strong> link.</li></ul>
+<p>If a provider error blocks answers, a notice at the top says how many questions were affected. Visitors saw a "try again" message for those.</p>
+<h2 class="sub" id="asked-questions">Asked Questions</h2>
+<p>This section lists everything visitors typed, and above all the questions nothing could answer. Each of those is a gap you can close in one click, and every gap you close is answered free from then on.</p>
+<p>Filter by <strong>Any time</strong>, <strong>Last 7 days</strong>, <strong>Last 30 days</strong>, or <strong>Last 90 days</strong>, and sort by <strong>Most asked</strong>, <strong>Most recent</strong>, or <strong>Oldest first</strong>. Only the question text is stored, never the visitor.</p>
+<h2 class="sub" id="ai-knowledge">AI Knowledge</h2>
+<p>Everything the assistant is allowed to answer from lives here. Your FAQs feed it on their own, and you add an entry by hand when the wording visitors use is not in any FAQ.</p>
+<figure><img src="screenshots/17-ask-ai-knowledge.png" alt="Awesome FAQ- AI Knowledge" /><figcaption>Awesome FAQ- AI Knowledge</figcaption></figure>
+<ul><li><strong>Answering now</strong> is everything the assistant can draw from.</li><li><strong>From your FAQs</strong> is kept in step automatically, so editing a FAQ where it lives is enough.</li><li><strong>Your own answers</strong> counts your hand written entries, plus their alternate wordings.</li></ul>
+<p><strong>AI Answer Sources</strong> decides what feeds it. Most sites leave this alone.</p>
+<div class="table-wrap"><table><thead><tr><th>Choice</th><th>Effect</th></tr></thead><tbody><tr><td><strong>Your FAQs + your own answers</strong></td><td>Both lists are used. Recommended</td></tr><tr><td><strong>Your own answers only</strong></td><td>Your FAQ answers drop out and are no longer read. The FAQs stay published on your site</td></tr></tbody></table></div>
+<p>To add an entry, use the <strong>Add an answer</strong> form. Nothing here is published on your site, only the assistant reads it.</p>
+<figure><img src="screenshots/18-ask-ai-add-answer.png" alt="Awesome FAQ- Add an Answer" /><figcaption>Awesome FAQ- Add an Answer</figcaption></figure>
+<ol class="steps"><li>Write the <strong>Question</strong> the way a visitor would ask it, not the way you would file it.</li><li>Write the <strong>Answer</strong> in plain text, up to 1,500 characters. Change that limit under <strong>Settings → Answers</strong>.</li><li>Add a <strong>Read more link</strong> if there is a page with the whole story. It shows under the answer.</li><li>List <strong>Other ways people ask it</strong>, one per line, up to 12. Matching is done on words, so "can I get my money back" finds nothing under "What is your refund policy?" until you write it down here.</li><li>Tick <strong>Pause this entry</strong> to keep an entry without letting the assistant answer with it.</li><li>Click <strong>Add entry</strong>. Saved entries answer immediately, and the cached answers are refreshed for you.</li></ol>
+<p>You can also set a single FAQ aside, so the assistant never quotes that one.</p>
+<h2 class="sub" id="settings">Settings</h2>
+<p>Values outside the allowed range are clamped on save, so the guards cannot be switched off by accident.</p>
+<div class="table-wrap"><table><thead><tr><th>Setting</th><th>What it does</th><th>Default</th></tr></thead><tbody><tr><td><strong>Daily AI budget</strong></td><td>Hard ceiling of AI calls for the whole site each day. Cached and FAQ answers do not count</td><td>300</td></tr><tr><td><strong>Cache answers for</strong></td><td>Hours a repeated question stays free. 0 disables caching, which is not recommended</td><td>24</td></tr><tr><td><strong>Answer length</strong></td><td>Words per answer. Output is the expensive half of a call, so shorter is cheaper</td><td>90</td></tr><tr><td><strong>How much of each answer is used</strong></td><td>Characters of each FAQ answer the assistant may read</td><td>1500</td></tr><tr><td><strong>Budget alert e-mail</strong></td><td>One notice a day when 80% of the budget is gone</td><td>Site admin</td></tr><tr><td><strong>Per visitor limits</strong></td><td>Calls allowed per minute, per hour, and per day</td><td>5, 30, 40</td></tr><tr><td><strong>Minimum time before sending</strong></td><td>Seconds a form must stay open before a submission counts as human</td><td>2</td></tr><tr><td><strong>Only logged-in users can ask</strong></td><td>Signed-out visitors see a log in prompt instead of the form</td><td>Off</td></tr><tr><td><strong>Tone</strong></td><td>Added to the instructions the assistant follows</td><td>Neutral</td></tr><tr><td><strong>Record unanswered questions and feedback</strong></td><td>Fills the Asked Questions section</td><td>On</td></tr></tbody></table></div>
+<p>Logged-in editors testing their own site are never rate limited, and the hourly limit is capped at the daily one automatically.</p>
+<div class="callout tip"><p>💡 <strong>Tip:</strong> Using a page cache? Purge it after you change the access setting, because cached pages keep serving whichever version was stored.</p></div>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <a class="pager-prev" href="#settings" data-view="settings"><span>&larr; Previous</span><strong>Settings</strong></a>
+        <a class="pager-next" href="#faqs" data-view="faqs"><span>Next &rarr;</span><strong>FAQs</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-woocommerce" data-view="woocommerce" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> How To Use</nav>
+      <h1 class="page-title">WooCommerce</h1>
+      <div class="doc-body">
+<p>Pro adds an FAQ section to WooCommerce product pages, either in its own product tab or below the product summary.</p>
+<h2 class="sub" id="faq-ai-settings">FAQ AI Settings</h2>
+<p>Go to <strong>WooCommerce → Settings → FAQ AI Settings</strong> and set the global options once.</p>
+<ol class="steps"><li>Pick your <strong>AI Provider</strong>. The status line tells you whether AI is already active.</li><li>Paste an <strong>API Key</strong> for OpenAI or Anthropic. On WordPress 7.0 the AI Client works automatically, so a key is only an override.</li><li>Set the <strong>Default FAQ Count</strong>, between 1 and 15.</li><li>Set the <strong>FAQ Display Position</strong>. Ticked shows the FAQ in a separate product tab, unticked shows it below the product description area.</li></ol>
+<figure><img src="screenshots/30-faq-ai-settings.png" alt="Awesome FAQ- FAQ AI Settings" /><figcaption>Awesome FAQ- FAQ AI Settings</figcaption></figure>
+<h2 class="sub" id="product-faq-panel">Product FAQ Panel</h2>
+<ol class="steps"><li>Edit any WooCommerce product.</li><li>Scroll to the <strong>Product FAQ — Awesome FAQ</strong> panel, below the product description.</li><li>Choose a mode: <strong>Write Manually</strong>, <strong>Generate with Prompt</strong>, or <strong>Auto-Generate</strong>.</li><li>Pick a theme from the dropdown.</li><li>Tick <strong>Show FAQ Section on This Product</strong>, then click <strong>Update</strong>.</li></ol>
+<figure><img src="screenshots/31-product-faq-panel.png" alt="Awesome FAQ- Product FAQ Panel" /><figcaption>Awesome FAQ- Product FAQ Panel</figcaption></figure>
+<div class="table-wrap"><table><thead><tr><th>Mode</th><th>What it does</th><th>Needs AI</th></tr></thead><tbody><tr><td><strong>Write Manually</strong></td><td>You type every question and answer yourself</td><td>No</td></tr><tr><td><strong>Generate with Prompt</strong></td><td>You describe what to cover, and the AI drafts from your wording</td><td>Yes</td></tr><tr><td><strong>Auto-Generate</strong></td><td>The AI reads the product title, description, and attributes and drafts a set</td><td>Yes</td></tr></tbody></table></div>
+<p>The AI modes need either the WordPress 7.0 AI Client or an API key saved in <strong>FAQ AI Settings</strong>.</p>
+<div class="callout tip"><p>💡 <strong>Tip:</strong> Check every generated answer against your real policies. An AI draft about shipping windows or warranty terms is a guess until you confirm it.</p></div>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <a class="pager-prev" href="#settings" data-view="settings"><span>&larr; Previous</span><strong>Settings</strong></a>
+        <a class="pager-next" href="#faqs" data-view="faqs"><span>Next &rarr;</span><strong>FAQs</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-analytics" data-view="analytics" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> How To Use</nav>
+      <h1 class="page-title">Analytics</h1>
+      <div class="doc-body">
+<p>Analytics show which questions visitors actually open, so you can rewrite the ones nobody reads and expand the ones everybody does. Go to <strong>Awesome FAQ → Analytics</strong>, or click <strong>View</strong> in the <strong>Analytics</strong> column next to any saved FAQ.</p>
+<h2 class="sub" id="faq-click-analytics">FAQ Click Analytics</h2>
+<figure><img src="screenshots/19-analytics-dashboard.png" alt="Awesome FAQ- Click Analytics" /><figcaption>Awesome FAQ- Click Analytics</figcaption></figure>
+<p>The top of the screen reports the totals:</p>
+<ul><li><strong>Total Clicks</strong> in the dial, with <strong>Clicks Today</strong> next to it under <strong>Today's Performance</strong>.</li><li><strong>Most Popular FAQ</strong>, the question opened most.</li><li><strong>Analytics Overview</strong>, holding <strong>Avg Clicks Per FAQ</strong> and <strong>Tracking Items</strong>.</li></ul>
+<p>The table below lists every tracked question.</p>
+<figure><img src="screenshots/20-analytics-click-table.png" alt="Awesome FAQ- Analytics Table" /><figcaption>Awesome FAQ- Analytics Table</figcaption></figure>
+<div class="table-wrap"><table><thead><tr><th>Column</th><th>What it shows</th></tr></thead><tbody><tr><td><strong>Question</strong></td><td>The question text that was clicked</td></tr><tr><td><strong>Source Page Link</strong></td><td>The page the click came from, as a link you can open</td></tr><tr><td><strong>Click Count</strong></td><td>How many times that question was opened</td></tr><tr><td><strong>Last Clicked</strong></td><td>Date and time of the most recent click</td></tr></tbody></table></div>
+<p>Use <strong>Search</strong> to find a question, the dropdown to sort by <strong>Top Clicks</strong>, and <strong>Filter</strong> to apply it. <strong>Download CSV</strong> exports the current view, and <strong>Clear Data</strong> empties the log. Long lists are paginated, with the item count shown under the table.</p>
+<h2 class="sub" id="auto-data-retention">Auto Data Retention</h2>
+<p>Pick a timeframe in <strong>Auto Data Retention</strong> and click <strong>Update</strong>. Records older than that are cleaned up automatically. <strong>Never delete</strong> keeps everything.</p>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <a class="pager-prev" href="#settings" data-view="settings"><span>&larr; Previous</span><strong>Settings</strong></a>
+        <a class="pager-next" href="#faqs" data-view="faqs"><span>Next &rarr;</span><strong>FAQs</strong></a>
+      </nav>
+    </section>
+    <section class="view" id="view-faqs" data-view="faqs" hidden>
+      <nav class="crumbs"><a class="crumb-home" href="#home" data-view="home" aria-label="Awesome FAQ Docs"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9L10 3.5 16.5 9v7a1 1 0 01-1 1h-3.5v-5h-4v5H4.5a1 1 0 01-1-1V9z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></a> <span>/</span> <a href="#home" data-view="home">Docs</a> <span>/</span> FAQs</nav>
+      <h1 class="page-title">FAQs</h1>
+      <div class="doc-body">
+<p><strong>Do I need to know how to code?</strong></p>
+<p>No. Everything is set visually, in the block sidebar or the admin screens.</p>
+<p><strong>How many FAQ areas can I create?</strong></p>
+<p>There is no limit on questions, answers, or FAQ sections.</p>
+<p><strong>Does Awesome FAQ add FAQ schema for SEO?</strong></p>
+<p>Yes. FAQPage JSON-LD is built in and compatible with Google rich results. Turn on <strong>Enable FAQ Schema</strong> in the block, and keep it on for one block per page.</p>
+<p><strong>Why is the AI button missing or greyed out?</strong></p>
+<p>The AI generator needs WordPress 7.0 or newer, an active Pro license, and a provider connected under <strong>Settings → Connectors</strong>. The modal reports which of those is missing.</p>
+<p><strong>Why does my FAQ schema not show in the Rich Results Test?</strong></p>
+<p>Confirm <strong>Enable FAQ Schema</strong> is on, republish the page, and purge your page cache. Also check that no second FAQ block on the page is printing schema.</p>
+<p><strong>Can I add FAQs to WooCommerce product pages?</strong></p>
+<p>Yes, with Pro. Tick <strong>Show FAQ Section on This Product</strong> in the <strong>Product FAQ — Awesome FAQ</strong> panel, then choose the tab or below-summary position in <strong>WooCommerce → Settings → FAQ AI Settings</strong>.</p>
+<p><strong>Can the Ask AI block invent an answer?</strong></p>
+<p>No. The model only receives your matching FAQ snippets and is told to answer from them. When nothing is close enough, the visitor gets related questions instead of a guess.</p>
+<p><strong>What stops the Ask AI block running up a bill?</strong></p>
+<p>Cached answers, exact FAQ matches, per visitor limits, and a site wide daily budget, in that order. Only calls that reach the AI count against the budget, and you can set a budget alert e-mail.</p>
+<p><strong>Can I track how visitors use my FAQs?</strong></p>
+<p>Yes. <strong>Awesome FAQ → Analytics</strong> shows total clicks, clicks today, the most popular question, average clicks per FAQ, and a table of every question with its source page and last click.</p>
+<p><strong>Which AI providers does the generator support?</strong></p>
+<p>On WordPress 7.0 it uses the core AI Client, so whatever you connected under <strong>Settings → Connectors</strong> answers and no key setup is needed. For WooCommerce product FAQs you can also save an OpenAI or Anthropic key in <strong>FAQ AI Settings</strong> and have it used directly.</p>
+<p><strong>Can I use a FAQ outside the block editor?</strong></p>
+<p>Yes. Build it under <strong>Awesome FAQ → Add New</strong>, publish it, then paste its shortcode into any post, page, widget, or page builder text field.</p>
+<p><strong>Will it match my theme?</strong></p>
+<p>Every block inherits your theme fonts and colors, and every part has its own control in the <strong>Style</strong> tab, so anything that does not match can be overridden per block.</p>
+<p><strong>Where do I report a security bug?</strong></p>
+<p>Report security bugs found in the plugin source through the Patchstack Vulnerability Disclosure Program. Their team handles verification, CVE assignment, and notifying the developers.</p>
+<p><strong>Does the plugin contain any ads?</strong></p>
+<p>No. It is completely ad-free.</p>
+<div class="callout note"><p>📘 <strong>Next step:</strong> Open <strong>Awesome FAQ → Ask AI → Asked Questions</strong> once a week and turn every unanswered question into a new FAQ. Each one you add is answered free from then on.</p><p>Related links: <a href="https://bplugins.com/products/faq-and-answers/">Awesome FAQ product page</a>, <a href="https://bplugins.com/products/faq-and-answers/pricing/">Pricing</a>, <a href="https://demo.bplugins.com/demo/all-demos-in-one-place/">Live demos</a>, <a href="https://bplugins.com/support/">Support</a>.</p></div>
+      </div>
+      <div class="helpful">
+        <span>Was this page helpful?</span>
+        <button type="button" class="vote" data-vote="yes">Yes</button>
+        <button type="button" class="vote" data-vote="no">No</button>
+        <span class="thanks" hidden>Thanks for the feedback.</span>
+      </div>
+      <p class="updated">Last updated 08/19/2026</p>
+      <nav class="pager">
+        <a class="pager-prev" href="#display-faqs" data-view="display-faqs"><span>&larr; Previous</span><strong>How To Use</strong></a>
+        <span></span>
+      </nav>
+    </section>
+  </main>
+
+  <div class="toc-col">
+    <aside class="toc" data-view="installation" hidden>
+      <p class="toc-title">Table of Contents</p>
+      <ul>
+        <li><a href="#install-by-uploading-plugin" data-toc="install-by-uploading-plugin">Install By Uploading Plugin</a></li>
+        <li><a href="#install-by-searching-plugin" data-toc="install-by-searching-plugin">Install By Searching Plugin</a></li>
+        <li><a href="#install-plugin-using-ftp" data-toc="install-plugin-using-ftp">Install Plugin Using FTP</a></li>
+        <li><a href="#allow-after-install" data-toc="allow-after-install">Allow after Install</a></li>
+        <li><a href="#awesome-faq-menu" data-toc="awesome-faq-menu">Awesome FAQ Menu</a></li>
+      </ul>
+    </aside>
+    <aside class="toc" data-view="settings" hidden>
+      <p class="toc-title">Table of Contents</p>
+      <ul>
+        <li><a href="#block-manager" data-toc="block-manager">Block Manager</a></li>
+        <li><a href="#ai-connection" data-toc="ai-connection">AI Connection</a></li>
+        <li><a href="#faq-ai-settings" data-toc="faq-ai-settings">FAQ AI Settings</a></li>
+      </ul>
+    </aside>
+    <aside class="toc" data-view="display-faqs" hidden>
+      <p class="toc-title">Table of Contents</p>
+      <ul>
+        <li><a href="#using-gutenberg" data-toc="using-gutenberg">Using Gutenberg</a></li>
+        <li><a href="#using-shortcode" data-toc="using-shortcode">Using ShortCode</a></li>
+      </ul>
+    </aside>
+    <aside class="toc" data-view="shortcode--configure" hidden>
+      <p class="toc-title">Table of Contents</p>
+      <ul>
+        <li><a href="#create-a-faq" data-toc="create-a-faq">Create a FAQ</a></li>
+        <li><a href="#copy-the-shortcode" data-toc="copy-the-shortcode">Copy the ShortCode</a></li>
+        <li><a href="#shortcode-attributes" data-toc="shortcode-attributes">ShortCode Attributes</a></li>
+      </ul>
+    </aside>
+    <aside class="toc" data-view="gutenberg--configure" hidden>
+      <p class="toc-title">Table of Contents</p>
+      <ul>
+        <li><a href="#theme-switch" data-toc="theme-switch">Theme Switch</a></li>
+        <li><a href="#faq-schema-settings" data-toc="faq-schema-settings">FAQ Schema Settings</a></li>
+        <li><a href="#faq-item" data-toc="faq-item">FAQ Item</a></li>
+        <li><a href="#faq-icon" data-toc="faq-icon">FAQ Icon</a></li>
+        <li><a href="#options" data-toc="options">Options</a></li>
+        <li><a href="#style" data-toc="style">Style</a></li>
+      </ul>
+    </aside>
+    <aside class="toc" data-view="themes" hidden>
+      <p class="toc-title">Table of Contents</p>
+      <ul>
+        <li><a href="#default-theme" data-toc="default-theme">Default Theme</a></li>
+        <li><a href="#hero-category--search-theme" data-toc="hero-category--search-theme">Hero Category &amp; Search Theme</a></li>
+        <li><a href="#vertical-tabs-theme" data-toc="vertical-tabs-theme">Vertical Tabs Theme</a></li>
+        <li><a href="#category-wise-theme" data-toc="category-wise-theme">Category wise Theme</a></li>
+        <li><a href="#side-by-side-preview-theme" data-toc="side-by-side-preview-theme">Side-by-Side Preview Theme</a></li>
+      </ul>
+    </aside>
+    <aside class="toc" data-view="ai-generator" hidden>
+      <p class="toc-title">Table of Contents</p>
+      <ul>
+        <li><a href="#generate-faqs-with-ai" data-toc="generate-faqs-with-ai">Generate FAQs with AI</a></li>
+        <li><a href="#auto-generate-answer" data-toc="auto-generate-answer">Auto Generate Answer</a></li>
+      </ul>
+    </aside>
+    <aside class="toc" data-view="nested-faq" hidden>
+      <p class="toc-title">Table of Contents</p>
+      <ul>
+        <li><a href="#build-the-tree" data-toc="build-the-tree">Build the tree</a></li>
+        <li><a href="#templates" data-toc="templates">Templates</a></li>
+        <li><a href="#behaviour-icon-and-style" data-toc="behaviour-icon-and-style">Behaviour, Icon and Style</a></li>
+      </ul>
+    </aside>
+    <aside class="toc" data-view="bento-faq" hidden>
+      <p class="toc-title">Table of Contents</p>
+      <ul>
+        <li><a href="#layout" data-toc="layout">Layout</a></li>
+        <li><a href="#cards" data-toc="cards">Cards</a></li>
+        <li><a href="#behaviour-and-style" data-toc="behaviour-and-style">Behaviour and Style</a></li>
+      </ul>
+    </aside>
+    <aside class="toc" data-view="ask-ai" hidden>
+      <p class="toc-title">Table of Contents</p>
+      <ul>
+        <li><a href="#how-an-answer-is-produced" data-toc="how-an-answer-is-produced">How an answer is produced</a></li>
+        <li><a href="#questions" data-toc="questions">Questions</a></li>
+        <li><a href="#answer" data-toc="answer">Answer</a></li>
+        <li><a href="#style" data-toc="style">Style</a></li>
+      </ul>
+    </aside>
+    <aside class="toc" data-view="ask-ai-dashboard" hidden>
+      <p class="toc-title">Table of Contents</p>
+      <ul>
+        <li><a href="#dashboard" data-toc="dashboard">Dashboard</a></li>
+        <li><a href="#asked-questions" data-toc="asked-questions">Asked Questions</a></li>
+        <li><a href="#ai-knowledge" data-toc="ai-knowledge">AI Knowledge</a></li>
+        <li><a href="#settings" data-toc="settings">Settings</a></li>
+      </ul>
+    </aside>
+    <aside class="toc" data-view="woocommerce" hidden>
+      <p class="toc-title">Table of Contents</p>
+      <ul>
+        <li><a href="#faq-ai-settings" data-toc="faq-ai-settings">FAQ AI Settings</a></li>
+        <li><a href="#product-faq-panel" data-toc="product-faq-panel">Product FAQ Panel</a></li>
+      </ul>
+    </aside>
+    <aside class="toc" data-view="analytics" hidden>
+      <p class="toc-title">Table of Contents</p>
+      <ul>
+        <li><a href="#faq-click-analytics" data-toc="faq-click-analytics">FAQ Click Analytics</a></li>
+        <li><a href="#auto-data-retention" data-toc="auto-data-retention">Auto Data Retention</a></li>
+      </ul>
+    </aside>
+  </div>
+</div>
+
+<button class="ask" type="button" id="ask">
+  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5A2.5 2.5 0 015.5 3h9A2.5 2.5 0 0117 5.5v6A2.5 2.5 0 0114.5 14H8l-4 3v-3H5.5A2.5 2.5 0 013 11.5v-6z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+  Ask a question
+</button>
+
+<script>
+(function () {
+  var INDEX = [{"t":"Getting Started","v":"introduction","a":"","in":"Docs"},{"t":"Settings","v":"settings","a":"","in":"Docs"},{"t":"How To Use","v":"display-faqs","a":"","in":"Docs"},{"t":"FAQs","v":"faqs","a":"","in":"Docs"},{"t":"Introduction","v":"introduction","a":"","in":"Getting Started"},{"t":"Pre-Requirements","v":"pre-requirements","a":"","in":"Getting Started"},{"t":"Installation","v":"installation","a":"","in":"Getting Started"},{"t":"Install By Uploading Plugin","v":"installation","a":"install-by-uploading-plugin","in":"Installation"},{"t":"Install By Searching Plugin","v":"installation","a":"install-by-searching-plugin","in":"Installation"},{"t":"Install Plugin Using FTP","v":"installation","a":"install-plugin-using-ftp","in":"Installation"},{"t":"Allow after Install","v":"installation","a":"allow-after-install","in":"Installation"},{"t":"Awesome FAQ Menu","v":"installation","a":"awesome-faq-menu","in":"Installation"},{"t":"License Activation","v":"license-activation","a":"","in":"Getting Started"},{"t":"Block Manager","v":"settings","a":"block-manager","in":"Settings"},{"t":"AI Connection","v":"settings","a":"ai-connection","in":"Settings"},{"t":"FAQ AI Settings","v":"settings","a":"faq-ai-settings","in":"Settings"},{"t":"Display FAQs","v":"display-faqs","a":"","in":"How To Use"},{"t":"Using Gutenberg","v":"display-faqs","a":"using-gutenberg","in":"Display FAQs"},{"t":"Using ShortCode","v":"display-faqs","a":"using-shortcode","in":"Display FAQs"},{"t":"ShortCode- Configure","v":"shortcode--configure","a":"","in":"How To Use"},{"t":"Create a FAQ","v":"shortcode--configure","a":"create-a-faq","in":"ShortCode- Configure"},{"t":"Copy the ShortCode","v":"shortcode--configure","a":"copy-the-shortcode","in":"ShortCode- Configure"},{"t":"ShortCode Attributes","v":"shortcode--configure","a":"shortcode-attributes","in":"ShortCode- Configure"},{"t":"Gutenberg- Configure","v":"gutenberg--configure","a":"","in":"How To Use"},{"t":"Theme Switch","v":"gutenberg--configure","a":"theme-switch","in":"Gutenberg- Configure"},{"t":"FAQ Schema Settings","v":"gutenberg--configure","a":"faq-schema-settings","in":"Gutenberg- Configure"},{"t":"FAQ Item","v":"gutenberg--configure","a":"faq-item","in":"Gutenberg- Configure"},{"t":"FAQ Icon","v":"gutenberg--configure","a":"faq-icon","in":"Gutenberg- Configure"},{"t":"Options","v":"gutenberg--configure","a":"options","in":"Gutenberg- Configure"},{"t":"Style","v":"gutenberg--configure","a":"style","in":"Gutenberg- Configure"},{"t":"Themes","v":"themes","a":"","in":"How To Use"},{"t":"Default Theme","v":"themes","a":"default-theme","in":"Themes"},{"t":"Hero Category & Search Theme","v":"themes","a":"hero-category--search-theme","in":"Themes"},{"t":"Vertical Tabs Theme","v":"themes","a":"vertical-tabs-theme","in":"Themes"},{"t":"Category wise Theme","v":"themes","a":"category-wise-theme","in":"Themes"},{"t":"Side-by-Side Preview Theme","v":"themes","a":"side-by-side-preview-theme","in":"Themes"},{"t":"AI Generator","v":"ai-generator","a":"","in":"How To Use"},{"t":"Generate FAQs with AI","v":"ai-generator","a":"generate-faqs-with-ai","in":"AI Generator"},{"t":"Auto Generate Answer","v":"ai-generator","a":"auto-generate-answer","in":"AI Generator"},{"t":"Nested FAQ","v":"nested-faq","a":"","in":"How To Use"},{"t":"Build the tree","v":"nested-faq","a":"build-the-tree","in":"Nested FAQ"},{"t":"Templates","v":"nested-faq","a":"templates","in":"Nested FAQ"},{"t":"Behaviour, Icon and Style","v":"nested-faq","a":"behaviour-icon-and-style","in":"Nested FAQ"},{"t":"Bento FAQ","v":"bento-faq","a":"","in":"How To Use"},{"t":"Layout","v":"bento-faq","a":"layout","in":"Bento FAQ"},{"t":"Cards","v":"bento-faq","a":"cards","in":"Bento FAQ"},{"t":"Behaviour and Style","v":"bento-faq","a":"behaviour-and-style","in":"Bento FAQ"},{"t":"Ask AI","v":"ask-ai","a":"","in":"How To Use"},{"t":"How an answer is produced","v":"ask-ai","a":"how-an-answer-is-produced","in":"Ask AI"},{"t":"Questions","v":"ask-ai","a":"questions","in":"Ask AI"},{"t":"Answer","v":"ask-ai","a":"answer","in":"Ask AI"},{"t":"Style","v":"ask-ai","a":"style","in":"Ask AI"},{"t":"Ask AI Dashboard","v":"ask-ai-dashboard","a":"","in":"How To Use"},{"t":"Dashboard","v":"ask-ai-dashboard","a":"dashboard","in":"Ask AI Dashboard"},{"t":"Asked Questions","v":"ask-ai-dashboard","a":"asked-questions","in":"Ask AI Dashboard"},{"t":"AI Knowledge","v":"ask-ai-dashboard","a":"ai-knowledge","in":"Ask AI Dashboard"},{"t":"Settings","v":"ask-ai-dashboard","a":"settings","in":"Ask AI Dashboard"},{"t":"WooCommerce","v":"woocommerce","a":"","in":"How To Use"},{"t":"FAQ AI Settings","v":"woocommerce","a":"faq-ai-settings","in":"WooCommerce"},{"t":"Product FAQ Panel","v":"woocommerce","a":"product-faq-panel","in":"WooCommerce"},{"t":"Analytics","v":"analytics","a":"","in":"How To Use"},{"t":"FAQ Click Analytics","v":"analytics","a":"faq-click-analytics","in":"Analytics"},{"t":"Auto Data Retention","v":"analytics","a":"auto-data-retention","in":"Analytics"}];
+  var SUB_TO_VIEW = {"install-by-uploading-plugin":"installation","install-by-searching-plugin":"installation","install-plugin-using-ftp":"installation","allow-after-install":"installation","awesome-faq-menu":"installation","block-manager":"settings","ai-connection":"settings","faq-ai-settings":"woocommerce","using-gutenberg":"display-faqs","using-shortcode":"display-faqs","create-a-faq":"shortcode--configure","copy-the-shortcode":"shortcode--configure","shortcode-attributes":"shortcode--configure","theme-switch":"gutenberg--configure","faq-schema-settings":"gutenberg--configure","faq-item":"gutenberg--configure","faq-icon":"gutenberg--configure","options":"gutenberg--configure","style":"ask-ai","default-theme":"themes","hero-category--search-theme":"themes","vertical-tabs-theme":"themes","category-wise-theme":"themes","side-by-side-preview-theme":"themes","generate-faqs-with-ai":"ai-generator","auto-generate-answer":"ai-generator","build-the-tree":"nested-faq","templates":"nested-faq","behaviour-icon-and-style":"nested-faq","layout":"bento-faq","cards":"bento-faq","behaviour-and-style":"bento-faq","how-an-answer-is-produced":"ask-ai","questions":"ask-ai","answer":"ask-ai","dashboard":"ask-ai-dashboard","asked-questions":"ask-ai-dashboard","ai-knowledge":"ask-ai-dashboard","settings":"ask-ai-dashboard","product-faq-panel":"woocommerce","faq-click-analytics":"analytics","auto-data-retention":"analytics"};
+
+  var views = Array.prototype.slice.call(document.querySelectorAll('.view'));
+  var tocs = Array.prototype.slice.call(document.querySelectorAll('.toc'));
+  var tocCol = document.querySelector('.toc-col');
+  var navGroups = Array.prototype.slice.call(document.querySelectorAll('.nav-group'));
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav-items a'));
+  var navHeads = Array.prototype.slice.call(document.querySelectorAll('.nav-group-head'));
+  var results = document.getElementById('results');
+  var q = document.getElementById('q');
+  var currentView = '';
+
+  function show(viewId, anchor, push) {
+    var found = views.some(function (v) { return v.dataset.view === viewId; });
+    if (!found) { viewId = 'home'; anchor = ''; }
+
+    views.forEach(function (v) { v.hidden = v.dataset.view !== viewId; });
+    tocs.forEach(function (t) { t.hidden = t.dataset.view !== viewId; });
+    // The whole grid is centred, so an empty contents column has to leave the
+    // layout rather than hold 265px of nothing.
+    tocCol.hidden = !tocs.some(function (t) { return !t.hidden; });
+    currentView = viewId;
+
+    navLinks.forEach(function (a) { a.classList.toggle('current', a.dataset.view === viewId); });
+    navHeads.forEach(function (h) {
+      var owns = h.dataset.view === viewId;
+      var group = h.parentElement;
+      var holds = owns || group.querySelector('.nav-items a.current');
+      group.classList.toggle('current', !!holds);
+      if (holds) group.dataset.collapsed = 'false';
+    });
+
+    document.body.dataset.nav = '';
+    if (push) {
+      var hash = '#' + (anchor || viewId);
+      if (location.hash !== hash) history.replaceState(null, '', hash);
+    }
+    if (anchor) {
+      var target = document.getElementById(anchor);
+      if (target) { target.scrollIntoView({ block: 'start' }); spy(); return; }
+    }
+    window.scrollTo({ top: 0 });
+    spy();
+  }
+
+  function route(push) {
+    var hash = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+    if (!hash || hash === 'home') return show('home', '', push);
+    if (views.some(function (v) { return v.dataset.view === hash; })) return show(hash, '', push);
+    if (SUB_TO_VIEW[hash]) return show(SUB_TO_VIEW[hash], hash, push);
+    show('home', '', push);
+  }
+
+  /* Highlight the Table of Contents row for whatever sub-heading the reader is on. */
+  function spy() {
+    var toc = document.querySelector('.toc:not([hidden])');
+    if (!toc) return;
+    var pane = document.querySelector('.view:not([hidden])');
+    if (!pane) return;
+    var line = (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-h'), 10) || 60) + 24;
+    var subs = Array.prototype.slice.call(pane.querySelectorAll('h2.sub'));
+    if (!subs.length) return;
+    var active = subs[0];
+    subs.forEach(function (h) { if (h.getBoundingClientRect().top <= line) active = h; });
+    Array.prototype.forEach.call(toc.querySelectorAll('a'), function (a) {
+      a.classList.toggle('current', a.dataset.toc === active.id);
+    });
+  }
+
+  var queued = false;
+  function onScroll() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; spy(); });
+  }
+
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+
+    var tocLink = e.target.closest('a[data-toc]');
+    if (tocLink) {
+      e.preventDefault();
+      var el = document.getElementById(tocLink.dataset.toc);
+      if (el) el.scrollIntoView({ block: 'start' });
+      history.replaceState(null, '', '#' + tocLink.dataset.toc);
+      spy();
+      return;
+    }
+
+    var link = e.target.closest('[data-view]');
+    if (link && (link.tagName === 'A' || link.tagName === 'BUTTON')) {
+      var group = link.parentElement;
+      // Clicking the head of the open group folds it, as the live sidebar does.
+      if (link.classList.contains('nav-group-head') && group.classList.contains('current') && group.querySelector('.nav-items')) {
+        var collapsed = group.dataset.collapsed === 'true';
+        group.dataset.collapsed = collapsed ? 'false' : 'true';
+        link.setAttribute('aria-expanded', collapsed ? 'true' : 'false');
+        return;
+      }
+      e.preventDefault();
+      show(link.dataset.view, link.dataset.anchor || '', true);
+      return;
+    }
+
+    var vote = e.target.closest('.vote');
+    if (vote) {
+      var row = vote.closest('.helpful');
+      Array.prototype.forEach.call(row.querySelectorAll('.vote'), function (b) {
+        b.setAttribute('aria-pressed', String(b === vote));
+      });
+      row.querySelector('.thanks').hidden = false;
+      return;
+    }
+
+    if (!e.target.closest('.search')) results.hidden = true;
+  });
+
+  document.querySelector('.menu-btn').addEventListener('click', function () {
+    document.body.dataset.nav = document.body.dataset.nav === 'open' ? '' : 'open';
+  });
+
+  function render(matches) {
+    if (!matches.length) {
+      results.innerHTML = '<li class="empty">Nothing matches that.</li>';
+      results.hidden = false;
+      return;
+    }
+    results.innerHTML = matches
+      .slice(0, 12)
+      .map(function (row) {
+        return '<li><a href="#' + (row.a || row.v) + '" data-view="' + row.v + '" data-anchor="' + (row.a || '') + '">' +
+          '<span>' + row.t + '</span><span class="in">in ' + row.in + '</span></a></li>';
+      })
+      .join('');
+    results.hidden = false;
+  }
+
+  q.addEventListener('input', function () {
+    var term = q.value.trim().toLowerCase();
+    if (!term) { results.hidden = true; return; }
+    render(INDEX.filter(function (row) { return row.t.toLowerCase().indexOf(term) !== -1; }));
+  });
+  q.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { q.value = ''; results.hidden = true; q.blur(); }
+    if (e.key === 'Enter') {
+      var first = results.querySelector('a');
+      if (first) { first.click(); q.blur(); results.hidden = true; }
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    var cmdK = (e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey);
+    if ((e.key === '/' || cmdK) && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+  });
+  document.getElementById('ask').addEventListener('click', function () { q.value = ''; results.hidden = true; q.focus(); });
+
+  window.addEventListener('hashchange', function () { route(false); });
+  window.addEventListener('load', function () { route(false); });
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  route(true);
+})();
+</script>
+</body>
+</html>
